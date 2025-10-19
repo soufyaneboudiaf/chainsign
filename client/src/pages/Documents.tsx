@@ -1,6 +1,6 @@
 import { useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { Input } from "@/components/ui/input";
-import { Button } from "@/components/ui/button";
 import { DocumentCard } from "@/components/DocumentCard";
 import { EmptyState } from "@/components/EmptyState";
 import { Search, Filter } from "lucide-react";
@@ -11,56 +11,30 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { getDocuments } from "@/lib/api";
 import emptyDocsImage from "@assets/generated_images/Empty_documents_state_illustration_3e1aad0e.png";
 
-// Mock data - TODO: remove mock functionality
-const allDocuments = [
-  {
-    id: "1",
-    name: "Contract Agreement 2025.pdf",
-    uploadDate: new Date(Date.now() - 2 * 60 * 60 * 1000),
-    status: "blockchain" as const,
-    fileType: "PDF",
-  },
-  {
-    id: "2",
-    name: "NDA Document.docx",
-    uploadDate: new Date(Date.now() - 24 * 60 * 60 * 1000),
-    status: "signed" as const,
-    fileType: "DOCX",
-  },
-  {
-    id: "3",
-    name: "Terms and Conditions.txt",
-    uploadDate: new Date(Date.now() - 3 * 24 * 60 * 60 * 1000),
-    status: "unsigned" as const,
-    fileType: "TXT",
-  },
-  {
-    id: "4",
-    name: "Partnership Agreement.pdf",
-    uploadDate: new Date(Date.now() - 5 * 24 * 60 * 60 * 1000),
-    status: "blockchain" as const,
-    fileType: "PDF",
-  },
-  {
-    id: "5",
-    name: "Employee Handbook.docx",
-    uploadDate: new Date(Date.now() - 7 * 24 * 60 * 60 * 1000),
-    status: "unsigned" as const,
-    fileType: "DOCX",
-  },
-];
-
 export default function Documents() {
+  const { data: documents = [], isLoading } = useQuery({
+    queryKey: ["/api/documents"],
+    queryFn: getDocuments,
+  });
   const [searchQuery, setSearchQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
 
-  const filteredDocuments = allDocuments.filter((doc) => {
+  const filteredDocuments = documents.filter((doc: any) => {
     const matchesSearch = doc.name.toLowerCase().includes(searchQuery.toLowerCase());
     const matchesStatus = statusFilter === "all" || doc.status === statusFilter;
     return matchesSearch && matchesStatus;
   });
+
+  if (isLoading) {
+    return (
+      <div className="flex items-center justify-center h-64">
+        <div className="text-muted-foreground">Loading...</div>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-6">
@@ -108,10 +82,14 @@ export default function Documents() {
         />
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-          {filteredDocuments.map((doc) => (
+          {filteredDocuments.map((doc: any) => (
             <DocumentCard
               key={doc.id}
-              {...doc}
+              id={doc.id}
+              name={doc.name}
+              uploadDate={new Date(doc.uploadDate)}
+              status={doc.status}
+              fileType={doc.fileType}
               onSign={() => console.log("Sign:", doc.id)}
               onView={() => console.log("View:", doc.id)}
               onViewDetails={() => console.log("Details:", doc.id)}

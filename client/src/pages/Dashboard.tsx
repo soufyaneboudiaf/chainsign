@@ -1,46 +1,28 @@
 import { useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { DocumentCard } from "@/components/DocumentCard";
 import { SignatureModal } from "@/components/SignatureModal";
 import { BlockchainModal } from "@/components/BlockchainModal";
 import { EmptyState } from "@/components/EmptyState";
 import { FileText, CheckCircle2, Clock, Shield } from "lucide-react";
+import { getDocuments, createSignature, storeOnBlockchain } from "@/lib/api";
+import { useToast } from "@/hooks/use-toast";
+import { useAuth } from "@/lib/auth";
 import emptyDocsImage from "@assets/generated_images/Empty_documents_state_illustration_3e1aad0e.png";
-
-// Mock data - TODO: remove mock functionality
-const mockDocuments = [
-  {
-    id: "1",
-    name: "Contract Agreement 2025.pdf",
-    uploadDate: new Date(Date.now() - 2 * 60 * 60 * 1000),
-    status: "blockchain" as const,
-    fileType: "PDF",
-    transactionHash: "0x7f9fade1c0d57a7af66ab4ead79fade1c0d57a7af66ab4ead7c2c2eb7b11a91385",
-    blockNumber: "12345678",
-    walletAddress: "0x742d35Cc6634C0532925a3b844Bc9e7595f0bEb",
-    signatureHash: "0x9f3b98ec8a44d4af3614d1c2eb7b11a91385c5c067e67681b2b6813fec231e2a",
-  },
-  {
-    id: "2",
-    name: "NDA Document.docx",
-    uploadDate: new Date(Date.now() - 24 * 60 * 60 * 1000),
-    status: "signed" as const,
-    fileType: "DOCX",
-  },
-  {
-    id: "3",
-    name: "Terms and Conditions.txt",
-    uploadDate: new Date(Date.now() - 3 * 24 * 60 * 60 * 1000),
-    status: "unsigned" as const,
-    fileType: "TXT",
-  },
-];
+import { useLocation } from "wouter";
 
 export default function Dashboard() {
-  const [documents] = useState(mockDocuments);
+  const [, setLocation] = useLocation();
+  const { data: documents = [], isLoading } = useQuery({
+    queryKey: ["/api/documents"],
+    queryFn: getDocuments,
+  });
   const [signatureModalOpen, setSignatureModalOpen] = useState(false);
   const [blockchainModalOpen, setBlockchainModalOpen] = useState(false);
-  const [selectedDocument, setSelectedDocument] = useState<typeof mockDocuments[0] | null>(null);
+  const [selectedDocument, setSelectedDocument] = useState<any>(null);
+  const [walletAddress, setWalletAddress] = useState<string | null>(null);
+  const { toast } = useToast();
 
   const stats = [
     {
@@ -51,37 +33,70 @@ export default function Dashboard() {
     },
     {
       title: "Signed",
-      value: documents.filter((d) => d.status === "signed").length.toString(),
+      value: documents.filter((d: any) => d.status === "signed").length.toString(),
       icon: CheckCircle2,
       color: "text-chart-3",
     },
     {
       title: "On Blockchain",
-      value: documents.filter((d) => d.status === "blockchain").length.toString(),
+      value: documents.filter((d: any) => d.status === "blockchain").length.toString(),
       icon: Shield,
       color: "text-chart-2",
     },
     {
       title: "Pending",
-      value: documents.filter((d) => d.status === "unsigned").length.toString(),
+      value: documents.filter((d: any) => d.status === "unsigned").length.toString(),
       icon: Clock,
       color: "text-muted-foreground",
     },
   ];
 
-  const handleSign = (doc: typeof mockDocuments[0]) => {
+  const handleSign = (doc: any) => {
     setSelectedDocument(doc);
     setSignatureModalOpen(true);
   };
 
-  const handleViewDetails = (doc: typeof mockDocuments[0]) => {
+  const handleViewDetails = (doc: any) => {
     setSelectedDocument(doc);
     setBlockchainModalOpen(true);
   };
 
-  const handleSignatureConfirm = (signature: string) => {
-    console.log("Signature created:", signature);
+  const handleSignatureConfirm = async (signatureData: string) => {
+    try {
+      await createSignature(selectedDocument.id, signatureData, "typed");
+      
+      toast({
+        title: "Document signed",
+        description: "Your signature has been created successfully",
+      });
+
+      // Prompt for wallet connection to store on blockchain
+      const mockWallet = "0x" + Math.random().toString(16).substring(2, 10);
+      setWalletAddress(mockWallet);
+
+      // Store on blockchain
+      await storeOnBlockchain(selectedDocument.id, mockWallet);
+      
+      toast({
+        title: "Stored on blockchain",
+        description: "Your signature has been verified on the blockchain",
+      });
+    } catch (error: any) {
+      toast({
+        title: "Error",
+        description: error.message || "Failed to sign document",
+        variant: "destructive",
+      });
+    }
   };
+
+  if (isLoading) {
+    return (
+      <div className="flex items-center justify-center h-64">
+        <div className="text-muted-foreground">Loading...</div>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-8">
@@ -116,14 +131,18 @@ export default function Dashboard() {
             title="No documents yet"
             description="Upload your first document to get started with blockchain-verified signatures"
             actionLabel="Upload Document"
-            onAction={() => console.log("Navigate to upload")}
+            onAction={() => setLocation("/upload")}
           />
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-            {documents.map((doc) => (
+            {documents.map((doc: any) => (
               <DocumentCard
                 key={doc.id}
-                {...doc}
+                id={doc.id}
+                name={doc.name}
+                uploadDate={new Date(doc.uploadDate)}
+                status={doc.status}
+                fileType={doc.fileType}
                 onSign={() => handleSign(doc)}
                 onViewDetails={() => handleViewDetails(doc)}
                 onView={() => console.log("View document:", doc.id)}
@@ -141,16 +160,16 @@ export default function Dashboard() {
             onConfirm={handleSignatureConfirm}
             documentName={selectedDocument.name}
           />
-          {selectedDocument.status === "blockchain" && (
+          {selectedDocument.blockchainRecord && (
             <BlockchainModal
               open={blockchainModalOpen}
               onClose={() => setBlockchainModalOpen(false)}
               documentName={selectedDocument.name}
-              transactionHash={selectedDocument.transactionHash || ""}
-              blockNumber={selectedDocument.blockNumber || ""}
-              timestamp={selectedDocument.uploadDate}
-              walletAddress={selectedDocument.walletAddress || ""}
-              signatureHash={selectedDocument.signatureHash || ""}
+              transactionHash={selectedDocument.blockchainRecord.transactionHash}
+              blockNumber={selectedDocument.blockchainRecord.blockNumber}
+              timestamp={new Date(selectedDocument.blockchainRecord.timestamp)}
+              walletAddress={selectedDocument.blockchainRecord.walletAddress}
+              signatureHash={selectedDocument.blockchainRecord.signatureHash}
             />
           )}
         </>
