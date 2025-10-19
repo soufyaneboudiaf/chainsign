@@ -1,0 +1,77 @@
+Create a complete blockchain-based document-signing platform from scratch.
+
+This project should include:
+
+🔹 Core Goals
+
+A web interface where users can:
+
+Register and log in securely
+
+Upload documents (PDF, DOCX, TXT)
+
+Add a digital signature (typed, drawn, or uploaded image)
+
+Connect a crypto wallet to confirm and store their signature on a blockchain
+
+View signature details and blockchain transaction data (hash, timestamp, wallet address)
+
+🔹 Required System Parts
+
+Frontend:
+
+Clean, responsive UI for uploading and signing documents.
+
+Dashboard showing document status (“Unsigned”, “Signed”, “On Blockchain”).
+
+Simple login/signup flow.
+
+“Connect Wallet” button and blockchain confirmation display.
+
+Backend:
+
+Handles authentication, document management, signature creation, and blockchain communication.
+
+Secure user accounts with hashed passwords and token-based sessions.
+
+Routes for user auth, documents, and signatures.
+
+Database:
+
+Store users, documents, and signature records (including blockchain data).
+
+Each record should include: user ID, document info, signature hash, blockchain transaction hash, timestamp.
+
+Blockchain Integration:
+
+Deploy or simulate a smart contract that stores the signature hash and timestamp.
+
+When a user signs, generate the hash and send it to the blockchain.
+
+Save the transaction details back in the database.
+
+Security and UX:
+
+Input validation and authentication on all API routes.
+
+Clean error handling and success messages.
+
+User-friendly and modern UI/UX.
+
+🔹 What to Deliver
+
+Fully working full-stack project with all parts connected.
+
+Frontend, backend, and database set up in one Replit workspace.
+
+Include a smart contract for storing signature data on a blockchain (testnet or local simulation).
+
+Ready-to-run instructions and demo data.
+
+🔹 Requirements
+
+Let the system automatically choose the best technologies and frameworks to build this efficiently.
+
+Focus on simplicity, security, and clarity of structure.
+
+Everything should run with a single start command (e.g., run or start).
